@@ -1,0 +1,40 @@
+# --- Python environment and tool caches
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.pip-cache/
+.coverage
+htmlcov/
+
+# --- Secrets and local settings: NEVER commit these (set them in your host's Environment settings)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+
+# --- Local data
+skyblink.db
+*.db
+*.sqlite3
+
+# --- Saved copies of fetched data (rebuilt by "python app.py"; remove this line to commit them)
+cache/
+
+# --- Downloads and build output
+*.zip
+dist/
+build/
+*.egg-info/
+
+# --- Editors, operating system, local tooling
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.vercel/

@@ -1,0 +1,15 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+skyblink.db
+*.db
+cache/
+*.zip
+.vscode/
+.idea/
+.DS_Store

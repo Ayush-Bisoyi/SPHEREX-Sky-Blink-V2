@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://YOUR-BACKEND-HOST/api/:path*" },
+    { "source": "/frames/:path*", "destination": "https://YOUR-BACKEND-HOST/frames/:path*" },
+    { "source": "/health", "destination": "https://YOUR-BACKEND-HOST/health" }
+  ]
+}

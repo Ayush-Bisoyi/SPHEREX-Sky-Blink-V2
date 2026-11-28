@@ -1,0 +1,16 @@
+# Render Blueprint: one web service built from the Dockerfile (pages + API on one link).
+services:
+  - type: web
+    name: sky-blink
+    runtime: docker
+    plan: free              # change to "starter" for an always-on service with more memory
+    healthCheckPath: /health
+    autoDeploy: true        # redeploy on every push to the connected branch
+    envVars:
+      - key: SKYBLINK_RAW_ENTRIES   # keep few datasets in memory (free plan has 512 MB RAM)
+        value: "3"
+      - key: SKYBLINK_RATE          # requests per minute per visitor for the heavy endpoints
+        value: "40"
+      # Optional: serve the saved demo copies first (instant, independent of IRSA) for the five presets.
+      # - key: SKYBLINK_OFFLINE
+      #   value: "1"

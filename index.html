@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPHEREx Sky Blink</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js" charset="utf-8"></script>
+<style>
+:root{--ink:#eef1f8;--dim:#a3afcb;--ir:#ffb067;--glass:rgba(9,14,30,.58);--edge:rgba(255,255,255,.12);--field:rgba(255,255,255,.07)}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{background:#050914;color-scheme:dark}
+body{margin:0;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;background:transparent;min-height:100vh}
+/* background image sits on its own fixed layer behind everything; a scrim keeps text legible */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 0%,rgba(5,9,20,.35),rgba(5,9,20,.82) 75%),linear-gradient(rgba(5,9,20,.5),rgba(5,9,20,.62)),url("/bg.jpg") center/cover no-repeat}
+main{max-width:1120px;margin:0 auto;padding:36px 22px 56px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,360px);align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:22px 14px 40px}}
+.hero{grid-column:1/-1;padding:6px 2px 10px}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ir);font-weight:600}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--ir);box-shadow:0 0 12px var(--ir)}
+h1{font:500 clamp(2.4rem,6vw,3.8rem)/1 Newsreader,Georgia,serif;margin:10px 0 10px;letter-spacing:-.01em}
+.hero p{margin:0;color:var(--dim);max-width:68ch;font-size:1rem}
+.embed .hero,.embed aside{display:none}.embed main{grid-template-columns:1fr;padding:8px}
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:rgba(9,14,30,.9)}}
+.stack{display:grid;gap:18px}
+.stage{position:relative;aspect-ratio:1;background:#04070f;border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+.stage img,.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.stage img{object-fit:contain}
+.ring{position:absolute;left:50%;top:50%;width:14%;aspect-ratio:1;transform:translate(-50%,-50%);border:1.5px solid var(--ir);border-radius:50%;opacity:.85;pointer-events:none;box-shadow:0 0 14px rgba(255,176,103,.35)}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:28px;color:var(--dim)}
+.bar{display:flex;gap:12px;align-items:center;margin-top:14px}
+.bar input[type=range]{flex:1;accent-color:var(--ir)}
+.cap{margin-top:10px;color:var(--dim);font-size:.86rem;min-height:1.4em}.cap b{color:var(--ink);font-weight:600}
+h2{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-weight:600}
+.grp{display:grid;gap:10px;padding-top:14px;margin-top:14px;border-top:1px solid var(--edge)}
+.grp:first-child{border:0;margin:0;padding:0}
+form{display:block}
+label{display:grid;gap:5px;font-size:.78rem;color:var(--dim);font-weight:500}
+input,select,button{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:9px;padding:9px 11px;transition:border-color .15s,background .15s,transform .1s}
+input:hover,select:hover{border-color:rgba(255,255,255,.28)}
+:focus-visible{outline:2px solid var(--ir);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{cursor:pointer}
+.bar button{min-width:76px;font-weight:600}
+button.go{width:100%;margin-top:16px;padding:12px;background:linear-gradient(135deg,#ffc482,#ff9748);color:#1d1204;border:0;font-weight:700;letter-spacing:.02em;box-shadow:0 8px 24px rgba(255,151,72,.28)}
+button.go:hover:not(:disabled){transform:translateY(-1px)}
+button:disabled{opacity:.5;cursor:wait}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:6px 12px;font-size:.82rem;border-radius:999px}
+.chips button:hover{border-color:rgba(255,255,255,.3)}
+.chips button[aria-pressed=true]{border-color:var(--ir);color:var(--ir);background:rgba(255,176,103,.12)}
+.chk{display:flex;gap:16px;font-size:.88rem;color:var(--ink)}.chk label{display:flex;gap:7px;align-items:center;font-size:.88rem;color:var(--ink)}
+.chk input{width:16px;height:16px;padding:0;accent-color:var(--ir)}
+.note{font-size:.78rem;color:var(--dim);margin:12px 0 0;line-height:1.5}
+.card.solid{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(9,14,30,.92)}
+.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.row h2{margin:0}
+.mini{padding:4px 11px;font-size:.74rem;border-radius:999px}
+#al{height:260px;position:relative;background:#04070f;border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:10px max(16px,calc((100% - 1120px)/2 + 22px));background:rgba(7,13,31,.74);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--edge)}
+.nav b{font:500 1.4rem Newsreader,Georgia,serif;margin-right:auto}
+.nav a{color:var(--dim);text-decoration:none;padding:7px 14px;border-radius:999px;font-size:.9rem;font-weight:500}
+.nav a.on,.nav a:hover{color:var(--ink);background:rgba(255,255,255,.09)}
+.embed .nav{display:none}
+.page.narrow{display:block}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.cards .card[data-go]{cursor:pointer;transition:transform .15s,border-color .15s}.cards .card[data-go]:hover{transform:translateY(-3px);border-color:rgba(255,176,103,.6)}
+.stats{display:flex;flex-wrap:wrap;gap:12px 40px;margin:24px 0 30px}.stats div{font-size:.85rem;color:var(--dim)}.stats b{display:block;font:500 2.2rem Newsreader,serif;color:var(--ink)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+a.btn{display:inline-block;text-decoration:none;padding:11px 20px;border-radius:10px;border:1px solid var(--edge);color:var(--ink);font-weight:600}
+a.btn.go{background:linear-gradient(135deg,#ffc482,#ff9748);color:#1d1204;border:0}
+.save{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.save input{flex:1 1 150px}
+.row2{display:flex;gap:8px;margin-top:12px}
+.lists{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:24px}
+.lists ul{padding:0;margin:0;list-style:none}.lists li{padding:7px 0;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--edge)}.lists li:hover{color:var(--amb)}.lists small{color:var(--dim)}
+.sec{margin:34px 0 12px}
+.page h2.sec{font-size:.8rem}
+details.card{margin-top:14px}details summary{cursor:pointer;font-weight:600;color:var(--amb);font-size:1.05rem}
+details p,details li{color:var(--dim);font-size:.92rem}details a{color:var(--cy)}
+table.t{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:10px}table.t td{padding:8px;border-top:1px solid var(--edge);vertical-align:top;color:var(--dim)}table.t td:first-child{color:var(--ink);font-weight:600}
+@media(max-width:560px){.two{grid-template-columns:1fr}.bar{flex-wrap:wrap}.nav b{width:100%}.nav a{padding:6px 11px}h1{font-size:2.3rem}}
+.stage{cursor:crosshair}
+.pick{position:absolute;width:16px;height:16px;border:2px solid var(--cy);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 8px var(--cy)}
+a.btn.mini{padding:5px 12px;font-size:.74rem;border-radius:999px;font-weight:500}
+.mini.on{border-color:var(--amb);color:var(--amb)}.score{min-width:2ch;text-align:center}
+.card small{color:var(--dim)}
+#home{display:block;max-width:none;padding:0}
+#home .scrolly{height:520vh;position:relative;margin-top:-58px}
+#home .stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#sky{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;display:block}
+.intro{position:absolute;left:max(22px,calc((100% - 1120px)/2 + 22px));right:22px;top:calc(58px + 13vh);max-width:660px;text-shadow:0 2px 18px rgba(0,0,0,.8)}
+.intro p{color:#d3dbf0;font-size:1.05rem}.intro a{pointer-events:auto}
+.scrollcue{margin-top:34px;color:var(--amb);font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.scrollcue{animation:none}}
+.cap3{position:absolute;left:0;right:0;bottom:15vh;text-align:center;pointer-events:none;opacity:0;padding:0 22px;text-shadow:0 2px 16px #000}
+.cap3 b{display:block;font:500 clamp(1.5rem,3.6vw,2.5rem) Newsreader,Georgia,serif}.cap3 span{color:#cfd8ee}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:.74rem;color:var(--dim);pointer-events:none;padding:0 64px}
+.zoomctl{position:absolute;right:14px;bottom:46px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.zoomctl button{width:38px;height:38px;border-radius:50%;padding:0;font-size:1.1rem;background:rgba(9,14,30,.7)}
+.tip{position:absolute;z-index:6;width:min(350px,88vw);background:rgba(7,12,28,.94);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;pointer-events:none;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.tip h3{margin:0;font:500 1.35rem Newsreader,Georgia,serif;color:var(--ink)}.tip .sub{color:var(--amb);font-size:.8rem;margin-bottom:8px}
+.tip dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.8rem}.tip dt{color:var(--dim)}.tip dd{margin:0;color:var(--ink)}
+.tip .tool{margin:10px 0 0;font-size:.78rem;color:#cfd8ee;border-top:1px solid var(--edge);padding-top:8px}.tip .go{margin:6px 0 0;color:var(--amb);font-weight:600;font-size:.8rem}
+#home .below{max-width:1120px;margin:0 auto;padding:30px 22px 64px;position:relative}
+#textmap h3{margin:14px 0 4px;color:var(--amb);font-size:1rem}#textmap p{margin:2px 0;font-size:.86rem}
+textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:9px;padding:9px 11px;resize:vertical;width:100%}
+.rep-grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px;align-items:start;margin-top:20px}
+@media(max-width:880px){.rep-grid{grid-template-columns:1fr}}
+.rep-grid form{display:grid;gap:12px}.rep-grid h2.t{margin:0}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.thumbs div{position:relative}
+.thumbs img{width:84px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--edge);display:block}
+.thumbs button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;padding:0;font-size:.75rem;background:#1a2547}
+.rep{margin-bottom:14px}.rep h3{margin:8px 0 2px;font:500 1.25rem Newsreader,Georgia,serif;color:var(--ink)}
+.rep .meta{color:var(--dim);font-size:.78rem;margin:0 0 8px}.rep p{font-size:.92rem;color:#d3dbf0;margin:0}
+.tag{display:inline-block;font-size:.72rem;padding:2px 10px;border:1px solid var(--edge);border-radius:999px;color:var(--amb);margin-right:6px}
+.proofs{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.proofs img{height:120px;max-width:100%;border-radius:8px;border:1px solid var(--edge);cursor:zoom-in;display:block}
+.rep .row2{flex-wrap:wrap}.rep a{color:var(--cy);word-break:break-all}
+.chkline{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--dim)}.chkline input{width:16px;height:16px;padding:0;margin-top:2px;accent-color:var(--ir)}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main"><b>Sky Blink</b><a href="#/home" data-p="home">Home</a><a href="#/explore" data-p="explore">Explore</a><a href="#/saved" data-p="saved">Saved</a><a href="#/candidates" data-p="candidates">Candidates</a><a href="#/reports" data-p="reports">Reports</a><a href="#/learn" data-p="learn">Learn</a></nav>
+<main id="explore" class="page" hidden>
+<header class="hero">
+  <div class="eyebrow"><i></i>NASA SPHEREx · all-sky near-infrared survey</div>
+  <h1>Sky Blink</h1>
+  <p>Pick a patch of sky and watch SPHEREx's repeat visits play as a short film. Subtract the static sky to make movers pop, stack exposures for depth, and read an on-the-fly spectrum of the centre.</p>
+</header>
+
+<section class="stack">
+  <div class="card">
+    <div class="stage" aria-live="polite">
+      <img id="frame" alt="SPHEREx cutout" hidden>
+      <svg id="ov" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="ring" id="ring" hidden></div><div class="pick" id="pk" hidden></div>
+      <div class="msg" id="msg">Choose a target, then press <b>&nbsp;Load frames&nbsp;</b>.</div>
+    </div>
+    <div class="bar">
+      <button id="play" type="button" disabled>Play</button>
+      <input id="seek" type="range" min="0" max="0" value="0" aria-label="Frame" disabled>
+      <label style="display:flex;gap:6px;align-items:center;font-size:.8rem">Speed
+        <select id="fps"><option value="1">1 fps</option><option value="3" selected>3 fps</option><option value="6">6 fps</option></select></label>
+    </div>
+    <div class="cap" id="cap"></div>
+    <div class="cap" id="ovs"></div>
+    <div class="save" id="savebox" hidden><input id="sname" placeholder="Name this view" maxlength="80" aria-label="View name"><input id="snote" placeholder="Note (optional)" maxlength="500" aria-label="Note"><button id="sbtn" type="button" class="mini">Save view</button><button id="wbtn" type="button" class="mini">Watch position</button><button id="rbtn" type="button" class="mini">Report a finding</button><a id="gif" class="btn mini" href="#" download="skyblink.gif">GIF</a><span class="cap" id="smsg"></span></div>
+  </div>
+  <div class="card" id="specp" hidden>
+    <h2 id="spt">Spectrum at the centre · MJy/sr above local background</h2>
+    <svg id="spec" viewBox="0 0 320 130" style="width:100%"></svg>
+    <p class="note">One point per displayed frame, so adding exposures or stacking changes it (fewer, less noisy points). Colours are detectors D1–D6. It describes whatever sits at the ring, so it is only meaningful for a stationary source; field of view does not change it. Click the image to read the spectrum at any other pixel.</p>
+  </div>
+<div class="card" id="lcp" hidden><h2>Light curve at the centre · MJy/sr</h2><svg id="lc" viewBox="0 0 320 130" style="width:100%"></svg>
+    <p class="note">Flux versus observation date, coloured by detector. Each exposure samples a different wavelength, so compare points of the same colour and similar wavelength (hover for details). Best for variable stars.</p></div>
+  <div class="card" id="mvp"><h2>Moving-object search · experimental</h2>
+    <div class="row2" style="margin:0 0 6px"><button id="mvb" type="button" class="mini">Find movers</button><span class="cap" id="mvs"></span></div>
+    <p class="note">Links point sources across exposures, keeps those that drift, then checks them against Gaia stars and NASA/JPL's known small bodies. Best on fields with several months of data.</p><div id="mvl"></div></div>
+</section>
+
+<aside class="stack">
+<form id="form" class="card">
+  <div class="grp"><h2>Target</h2>
+    <div class="chips" id="chips" role="group" aria-label="Example targets"></div>
+    <div class="two">
+      <label>Right ascension<input id="ra" placeholder="133.7951 or 08h55m10.8s"></label>
+      <label>Declination<input id="dec" placeholder="-7.2451 or -07d14m42s"></label>
+    </div>
+  </div>
+  <div class="grp"><h2>Field &amp; band</h2>
+    <div class="two">
+      <label>Field of view (arcmin)<input id="fov" type="number" min="2" max="30" step="1" value="6"></label>
+      <label>Detector band<select id="det">
+        <option value="0">All six</option><option value="1">D1 · 0.75–1.1 µm</option><option value="2" selected>D2 · 1.1–1.6 µm</option>
+        <option value="3">D3 · 1.6–2.4 µm</option><option value="4">D4 · 2.4–3.8 µm</option><option value="5">D5 · 3.8–4.4 µm</option><option value="6">D6 · 4.4–5.0 µm</option></select></label>
+    </div>
+  </div>
+  <div class="grp"><h2>Processing</h2>
+    <div class="two">
+      <label>View<select id="view"><option value="frames">Individual exposures</option><option value="diff">Subtract static sky</option><option value="bands">Stack per detector</option></select></label>
+      <label>Add exposures<select id="bin"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+    </div>
+  </div>
+  <div class="grp"><h2>Overlays</h2>
+    <div class="chk"><label><input type="checkbox" id="gaia"> Gaia DR3</label><label><input type="checkbox" id="wise"> AllWISE</label></div>
+  </div>
+  <button class="go" id="load" type="submit">Load frames</button>
+  <p class="note">Larger fields catch faster movers but download more (up to 30′). Each exposure samples a different wavelength, so steady stars can still change brightness. "Subtract static sky" removes the per-detector median: movers show as a bright/dark pair. Gaia and WISE positions are from their own epochs (2016, ~2010), so movers can sit away from their markers.</p>
+</form>
+<div class="card solid"><div class="row"><h2>Context · WISE sky view</h2><button id="alt" type="button" class="mini">Interactive</button></div><div id="al"></div></div>
+</aside>
+</main>
+
+<main id="home" class="page" hidden>
+<div class="scrolly" id="scrolly"><div class="stick">
+  <canvas id="sky" role="img" aria-label="Interactive 3D map of the space missions and nearby stars used by Sky Blink. A text version follows below."></canvas>
+  <div class="intro" id="intro"><div class="eyebrow"><i></i>NASA SPHEREx · open data</div><h1>Watch the infrared sky change</h1>
+   <p>SPHEREx maps the whole sky every six months in 102 infrared colours. Sky Blink turns its repeat visits into a short film, so anyone can spot what moves: nearby stars, brown dwarfs, comets and variable stars.</p>
+   <div class="cta"><a class="btn go" href="#/explore">Start exploring</a><a class="btn" href="#/learn">How it works</a></div>
+   <div class="scrollcue">Scroll to fly in ↓</div></div>
+  <div class="cap3" id="cap1"><b>The probes behind the data</b><span>Four space telescopes made this tool possible. Hover over one to learn about it.</span></div>
+  <div class="cap3" id="cap2"><b>Five targets to try</b><span>Their true directions in the sky, with distance on a log scale. Click a star to search SPHEREx images of it.</span></div>
+  <div class="tip" id="tip" hidden></div>
+  <div class="zoomctl"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zreset" type="button" aria-label="Reset view">⟲</button></div>
+  <div class="hint">Drag to rotate · + / − or Ctrl-scroll to zoom · Probe sizes and orbits are schematic; star directions are real</div>
+</div></div>
+<section class="below">
+<div class="stats"><div><b>102</b>infrared colours</div><div><b>6</b>detector arrays</div><div><b>4</b>all-sky maps in the 2-year prime mission</div><div><b>0</b>installs needed</div></div>
+<div class="lists"><div class="card"><h2>Recent searches</h2><ul id="recent"></ul></div><div class="card"><h2>Popular targets</h2><ul id="popular"></ul></div></div>
+<details class="card" style="margin-top:18px"><summary>Text version of the map</summary><div id="textmap"></div></details>
+</section>
+</main>
+
+<main id="saved" class="page narrow" hidden>
+<header class="hero"><div class="eyebrow"><i></i>Your library</div><h1>Saved views</h1><p>Views you save in Explore are stored in the database and reopen in one click.</p></header>
+<div class="cards" id="savedlist" style="margin-top:20px"></div>
+<h2 class="sec">Watching</h2><div class="row2" style="margin:0 0 12px"><button id="wchk" type="button" class="mini">Check for new visits</button><span class="cap" id="wmsg"></span></div><div class="cards" id="wlist"></div>
+</main>
+
+<main id="candidates" class="page narrow" hidden>
+<header class="hero"><div class="eyebrow"><i></i>Citizen science</div><h1>Mover candidates</h1><p>Sources that seem to drift between SPHEREx visits, reported from Explore. Vote to rank the ones worth a closer look. Votes are tied to this browser.</p></header>
+<div class="cards" id="candlist" style="margin-top:20px"></div>
+</main>
+
+<main id="reports" class="page narrow" hidden>
+<header class="hero"><div class="eyebrow"><i></i>Community</div><h1>Reports from the sky</h1>
+<p>Spotted something in a film: a mover, a variable star, an odd spectrum, a data problem? Report it with proof. Reports are public, so anyone can check them, open the exact view, and mark the helpful ones.</p></header>
+<div class="rep-grid">
+ <form class="card" id="repform">
+  <h2 class="t">New report</h2>
+  <label>Title<input id="rtitle" maxlength="120" required minlength="3" placeholder="e.g. Faint source drifting east in D5 frames"></label>
+  <div class="two"><label>Type<select id="rcat"><option value="moving">Moving object</option><option value="variable">Variable star</option><option value="spectrum">Spectrum</option><option value="data">Data problem</option><option value="other">Other</option></select></label>
+   <label>Target<input id="rtarget" maxlength="80" placeholder="e.g. WISE 0855"></label></div>
+  <label>What did you find?<textarea id="rdesc" maxlength="2000" rows="5" required minlength="10" placeholder="Say what you saw, in which frames, and why you think it is real."></textarea></label>
+  <label>Link to supporting evidence (optional)<input id="rlink" maxlength="300" placeholder="https://…"></label>
+  <label>Your name (optional, shown publicly)<input id="rauthor" maxlength="40"></label>
+  <div id="rview" class="note"></div>
+  <div><span class="note">Proof images: up to 3, each under 2.5 MB</span>
+   <div class="row2" style="flex-wrap:wrap"><input id="rfiles" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple aria-label="Upload proof images"></div>
+   <div class="row2" style="flex-wrap:wrap"><button type="button" class="mini" id="rframe">Attach current frame</button><button type="button" class="mini" id="rspec">Attach spectrum</button><button type="button" class="mini" id="rlc">Attach light curve</button></div>
+   <div id="rthumbs" class="thumbs"></div></div>
+  <button class="go" type="submit" id="rsend">Submit report</button><span class="cap" id="rmsg"></span>
+  <p class="note">Reports are public and tied to this browser, not to an account. Images are re-encoded to strip hidden data. Please keep it factual and respectful.</p>
+ </form>
+ <div>
+  <div class="row2" style="margin:0 0 14px;flex-wrap:wrap"><select id="rf_cat" aria-label="Filter by type"><option value="">All types</option><option value="moving">Moving object</option><option value="variable">Variable star</option><option value="spectrum">Spectrum</option><option value="data">Data problem</option><option value="other">Other</option></select>
+   <select id="rf_sort" aria-label="Sort"><option value="new">Newest</option><option value="helpful">Most helpful</option></select></div>
+  <div id="replist"></div><button id="rmore" type="button" class="mini" hidden>Load more</button>
+ </div>
+</div>
+</main>
+
+<main id="learn" class="page narrow" hidden>
+<header class="hero"><div class="eyebrow"><i></i>Guide</div><h1>How Sky Blink works</h1><p>Stars hold still between visits; anything that shifts is a mover. Here is how to read the film and what happens behind it.</p></header>
+<details class="card" open><summary>Controls</summary><table class="t">
+<tr><td>Target and RA/Dec</td><td>Presets or your own position (degrees or h m s). Sets the centre of the patch.</td></tr>
+<tr><td>Field of view</td><td>2 to 30 arcmin. Wider keeps fast movers in frame but loads slower.</td></tr>
+<tr><td>Detector band</td><td>D1 to D6 (0.75 to 5 µm). One band keeps colours steady; "All six" mixes them.</td></tr>
+<tr><td>View</td><td>Individual exposures, Subtract static sky (movers show as bright/dark pairs), or Stack per detector (deeper images).</td></tr>
+<tr><td>Add exposures</td><td>Averages 1, 2, 4 or 8 exposures: less noise, fewer frames.</td></tr>
+<tr><td>Overlays</td><td>Gaia DR3 circles and AllWISE boxes mark known sources; movers drift away from them.</td></tr></table></details>
+<details class="card"><summary>The pipeline</summary><ol><li>Resolve the position (proper motion applied to 2026 for the fast-moving presets).</li><li>Search IRSA for every SPHEREx image over it (collections spherex_dr1 and spherex_qr3).</li><li>Download just the cutout patches, in parallel.</li><li>Resample every cutout onto one north-up grid.</li><li>Subtract or average, stretch to PNG, and build the spectrum.</li><li>Keep saved copies so the demo survives an IRSA outage.</li></ol></details>
+<details class="card"><summary>Data and credits</summary><ul>
+<li><a href="https://irsa.ipac.caltech.edu/Missions/spherex.html" target="_blank" rel="noopener">NASA/IPAC IRSA: SPHEREx archive</a></li>
+<li><a href="https://irsa.ipac.caltech.edu/TAP" target="_blank" rel="noopener">IRSA TAP: AllWISE catalogue</a></li>
+<li><a href="https://gea.esac.esa.int/tap-server/tap" target="_blank" rel="noopener">ESA Gaia archive (DR3)</a></li>
+<li><a href="https://aladin.cds.unistra.fr/AladinLite/" target="_blank" rel="noopener">CDS Aladin Lite and hips2fits</a></li>
+<li><a href="https://www.astropy.org" target="_blank" rel="noopener">Astropy</a></li></ul></details>
+</main>
+
+<script>
+const PRESETS=[
+ {id:"barnard",d:"Fastest-moving star in the set",l:"Barnard's Star",name:"Barnard's star",pmra:-801.55,pmdec:10362.39,det:2},
+ {id:"epsindib",d:"Brown dwarfs orbiting a nearby star",l:"ε Indi B",name:"eps Ind B",pmra:3966.66,pmdec:-2536.19,det:5,fov:12},
+ {id:"wise0855",d:"Fast-moving, very cold brown dwarf",l:"WISE 0855",ra:"08h55m10.831s",dec:"-07d14m42.53s",det:6},
+ {id:"rwaur",d:"Variable young star",l:"RW Aurigae",name:"RW Aur",det:2},
+ {id:"rdra",d:"Variable red giant",l:"R Draconis",name:"R Dra",det:2}];
+const COL=["#7fd8ff","#8cf0a8","#ffe27a","#ffb067","#ff7a8a","#d59bff"];
+const $=id=>document.getElementById(id), P=new URLSearchParams(location.search);
+const rid=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
+let CID="";try{CID=localStorage.getItem("cid")||"";if(!CID){CID=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():rid();localStorage.setItem("cid",CID)}}catch(e){CID=CID||rid()}
+const H={"X-Client-Id":CID,"Content-Type":"application/json"},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function runJob(q){const r=await fetch("/api/jobs?"+q,{method:"POST"}),j=await r.json();if(!r.ok)throw new Error(j.detail||"Request failed");
+ for(;;){await sleep(700);const s=await (await fetch("/api/jobs/"+j.id)).json();
+  if(s.status==="error")throw new Error(s.error);
+  $("msg").textContent=s.total?`Downloading cutouts… ${s.done} of ${s.total}`:"Searching the SPHEREx archive…";
+  if(s.status==="done")return s.result}}
+let frames=[],i=0,timer=null,cur=null,last=null,al=null,cats={},lastQ="",mvTracks=[];
+
+if(P.get("embed"))document.body.classList.add("embed");
+let alMode=false;
+function ctx(){const el=$("al"),say=t=>el.innerHTML=`<div class="msg">${t}</div>`;
+ if(!last)return say("Load a target to see its WISE colour view.");
+ const fov=Math.max(last.size*3,0.2);
+ if(alMode){
+  if(!(window.A&&A.init)){alMode=false;$("alt").textContent="Interactive";ctx();return}
+  if(al){al.gotoRaDec(last.ra,last.dec);al.setFoV(fov);return}
+  el.innerHTML="";
+  A.init.then(()=>{al=A.aladin("#al",{survey:"P/allWISE/color",fov,target:`${last.ra} ${last.dec}`,showZoomControl:false})})
+   .catch(()=>{alMode=false;$("alt").textContent="Interactive";ctx()});return}
+ al=null;
+ el.innerHTML=`<img alt="WISE colour view of the field" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentNode.innerHTML='<div class=msg>Could not reach the CDS image service.</div>'" src="/api/context?ra=${last.ra}&dec=${last.dec}&fov=${fov}">`}
+$("alt").onclick=()=>{alMode=!alMode;$("alt").textContent=alMode?"Static":"Interactive";al=null;ctx()};
+ctx();
+
+function pick(p){cur=p;[...$("chips").children].forEach(c=>c.setAttribute("aria-pressed",c.dataset.id===p.id));
+ $("ra").value=p.ra||"";$("dec").value=p.dec||"";if(p.det)$("det").value=p.det;$("fov").value=p.fov||6;}
+PRESETS.forEach(p=>{const b=document.createElement("button");b.type="button";b.textContent=p.l;b.dataset.id=p.id;b.setAttribute("aria-pressed","false");
+ b.onclick=()=>pick(p);$("chips").append(b);});
+["ra","dec"].forEach(id=>$(id).addEventListener("input",()=>{cur=null;[...$("chips").children].forEach(c=>c.setAttribute("aria-pressed","false"))}));
+
+function show(k){i=k;const f=frames[k];$("frame").src=f.img;$("seek").value=k;
+ $("cap").innerHTML=`Frame <b>${k+1}</b> of ${frames.length} · <b>${f.t}</b> · D${f.det}`+(f.wave?` · ~${f.wave.toFixed(2)} µm`:"")+(f.flagged!=null?` · ${f.flagged}% pixels flagged`:"")+(f.rms!=null?` · noise ≈ ${f.rms}`:"")+(last?` · ${(last.size*60).toFixed(0)}′ field`:"")
+  +(last?` · ${last.frames.length} shown of ${last.available} visits`:"")+(last&&last.source==="saved"?` · SAVED COPY (IRSA unreachable)`:"");}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="Play"}
+function play(){if(frames.length<2)return;stop();$("play").textContent="Pause";timer=setInterval(()=>show((i+1)%frames.length),1000/+$("fps").value)}
+$("play").onclick=()=>timer?stop():play();
+$("seek").oninput=e=>{stop();show(+e.target.value)};
+$("fps").onchange=()=>{if(timer)play()};
+addEventListener("keydown",e=>{if(!frames.length||/INPUT|SELECT/.test(e.target.tagName))return;
+ if(e.code==="Space"){e.preventDefault();$("play").click()}
+ if(e.key==="ArrowRight"){stop();show((i+1)%frames.length)}
+ if(e.key==="ArrowLeft"){stop();show((i-1+frames.length)%frames.length)}});
+
+function plot(id,xs,ys,dets,fx,note,empty){const svg=$(id);
+ if(!xs.length){svg.innerHTML=`<text x="160" y="65" fill="#9aa6c6" font-size="9" text-anchor="middle">${empty}</text>`;return}
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),X=w=>x1>x0?30+(w-x0)/(x1-x0)*280:170,Y=f=>y1>y0?110-(f-y0)/(y1-y0)*95:60;
+ svg.innerHTML=`<line x1="30" y1="110" x2="312" y2="110" stroke="#2a3860"/><line x1="30" y1="10" x2="30" y2="110" stroke="#2a3860"/>`
+  +`<text x="30" y="124" fill="#9aa6c6" font-size="8">${fx(x0)}</text><text x="312" y="124" fill="#9aa6c6" font-size="8" text-anchor="end">${fx(x1)}</text>`
+  +`<text x="27" y="14" fill="#9aa6c6" font-size="8" text-anchor="end">${y1.toFixed(2)}</text><text x="27" y="110" fill="#9aa6c6" font-size="8" text-anchor="end">${y0.toFixed(2)}</text>`
+  +xs.map((w,k)=>`<circle cx="${X(w)}" cy="${Y(ys[k])}" r="2.6" fill="${COL[dets[k]-1]}"><title>${fx(w)} · ${ys[k].toFixed(3)} MJy/sr · D${dets[k]}</title></circle>`).join("")
+  +(note?`<text x="312" y="9" fill="#ffb067" font-size="7" text-anchor="end">${note}</text>`:"")}
+const spectrum=s=>{$("specp").hidden=false;plot("spec",s.wave,s.flux,s.det,w=>w.toFixed(2)+" µm",s.approx?"x positions approximate (band centres)":"","No finite flux at this position")};
+const lightcurve=l=>{$("lcp").hidden=!l.mjd.length;if(l.mjd.length)plot("lc",l.mjd,l.flux,l.det,m=>new Date((m-40587)*864e5).toISOString().slice(0,10),"","")};
+async function overlay(){const svg=$("ov"),st=$("ovs");svg.innerHTML="";st.textContent="";if(!last)return;const fov=last.size;let html="",msgs=[];
+ for(const [id,col,sq] of [["gaia","#7fd8ff",0],["wise","#ff7ad9",1]]){if(!$(id).checked)continue;
+  const key=[id,last.ra,last.dec,fov].join();
+  if(!cats[key])try{const r=await fetch(`/api/catalog?ra=${last.ra}&dec=${last.dec}&size=${fov}&cat=${id}`),j=await r.json();cats[key]=r.ok?j.sources:String(j.detail)}catch(e){cats[key]=String(e)}
+  const s=cats[key];if(typeof s==="string"){delete cats[key];msgs.push(`${id}: ${s}`);continue}
+  let n=0;s.forEach(([ra,dec,m])=>{const x=50-(ra-last.ra)*Math.cos(last.dec*Math.PI/180)/fov*100,y=50-(dec-last.dec)/fov*100;
+   if(x<0||x>100||y<0||y>100)return;n++;const r=m==null?1.2:Math.min(3.2,Math.max(.8,3.6-(m-10)*.2));
+   html+=sq?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`
+    :`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`});
+  msgs.push(`${id==="gaia"?"Gaia":"WISE"}: ${n} sources in view`)}
+ svg.innerHTML=html;st.textContent=msgs.join(" · ")}
+["gaia","wise"].forEach(id=>$(id).onchange=overlay);
+["fov","det","view","bin"].forEach(id=>$(id).onchange=()=>{if(last)$("form").requestSubmit()});
+
+$("form").onsubmit=async e=>{e.preventDefault();stop();
+ const q=new URLSearchParams({size:$("fov").value/60,det:$("det").value,view:$("view").value,bin:$("bin").value});
+ q.set("label",cur?cur.l:"");const u=new URLSearchParams({fov:$("fov").value,det:$("det").value,view:$("view").value,bin:$("bin").value});
+ if(cur&&cur.name){q.set("name",cur.name);if(cur.pmra)q.set("pmra",cur.pmra);if(cur.pmdec)q.set("pmdec",cur.pmdec);}
+ else if(!cur&&P.get("name")&&!$("ra").value){q.set("name",P.get("name"))}
+ else{if(!$("ra").value||!$("dec").value){$("msg").hidden=false;$("msg").textContent="Enter both RA and Dec, or pick an example target.";return}
+  q.set("ra",$("ra").value);q.set("dec",$("dec").value);}
+ cur?u.set("target",cur.id):(q.get("name")&&!$("ra").value?u.set("name",q.get("name")):(u.set("ra",$("ra").value),u.set("dec",$("dec").value)));
+ u.set("ov",["gaia","wise"].filter(k=>$(k).checked).join(","));if(P.get("embed"))u.set("embed",1);
+ history.replaceState(null,"","?"+u+location.hash);
+ lastQ=q.toString();$("load").disabled=true;$("load").textContent="Fetching from IRSA…";
+ $("msg").hidden=false;$("msg").textContent="Querying the SPHEREx archive and cutting out frames…";
+ ["frame","ring"].forEach(id=>$(id).hidden=true);$("ov").innerHTML="";
+ try{const d=await runJob(q);
+  last=d;frames=d.frames;$("seek").max=frames.length-1;$("seek").disabled=$("play").disabled=frames.length<2;
+  $("msg").hidden=true;["frame","ring"].forEach(id=>$(id).hidden=false);show(0);$("savebox").hidden=false;spectrum(d.spectrum);lightcurve(d.lightcurve);overlay();
+  $("pk").hidden=true;$("spt").textContent="Spectrum at the centre · MJy/sr above local background";$("mvl").innerHTML="";$("mvs").textContent="";$("gif").href="/api/export?"+lastQ+"&fps="+$("fps").value;
+  ctx();
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)play();
+ }catch(err){$("msg").hidden=false;$("msg").textContent=err.message}
+ $("load").disabled=false;$("load").textContent="Load frames";};
+
+/* URL-driven start: ?target=wise0855 | ?ra=..&dec=.. | ?name=..  &fov= &det= &view= &bin= &ov=gaia,wise &embed=1 */
+{const t=PRESETS.find(p=>p.id===P.get("target"));if(t)pick(t);
+ if(P.get("ra"))$("ra").value=P.get("ra");if(P.get("dec"))$("dec").value=P.get("dec");
+ for(const k of ["fov","det","view","bin"])if(P.get(k))$(k).value=P.get(k);
+ (P.get("ov")||"").split(",").forEach(k=>{if($(k))$(k).checked=true});
+ if(t||P.get("name")||(P.get("ra")&&P.get("dec")))$("form").requestSubmit();}
+
+/* ---- pages, database-backed lists, router ---- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),PAGES=["home","explore","saved","candidates","reports","learn"];
+let savedRows=[];
+function openView(v){cur=null;[...$("chips").children].forEach(c=>c.setAttribute("aria-pressed","false"));
+ $("ra").value=v.ra;$("dec").value=v.dec;$("fov").value=Math.round(v.fov)||6;$("det").value=v.det??2;$("view").value=v.view||"frames";$("bin").value=v.bin||1;
+ location.hash="#/explore";$("form").requestSubmit()}
+async function loadHome(){
+ try{const j=await (await fetch("/api/recent")).json();
+  const li=(rows,fn)=>rows.length?rows.map((r,i)=>`<li data-i="${i}">${esc(r.label)} <small>${fn(r)}</small></li>`).join(""):"<li style='cursor:default'>Nothing yet. Load a target in Explore.</li>";
+  $("recent").innerHTML=li(j.recent,r=>"· "+String(r.created).slice(0,16));$("popular").innerHTML=li(j.popular,r=>"· "+r.n+"×");
+  [["recent",j.recent],["popular",j.popular]].forEach(([id,rows])=>$(id).querySelectorAll("li[data-i]").forEach(el=>el.onclick=()=>openView(rows[+el.dataset.i])))}catch(e){}}
+async function loadSaved(){const box=$("savedlist");box.innerHTML="<p>Loading…</p>";
+ try{savedRows=await (await fetch("/api/saved",{headers:H})).json();
+  box.innerHTML=savedRows.length?savedRows.map(v=>`<div class="card"><h3>${esc(v.name)}</h3><p class="t">RA ${v.ra.toFixed(4)}°, Dec ${v.dec.toFixed(4)}° · ${Math.round(v.fov)}′ · ${v.det?"D"+v.det:"all bands"} · ${esc(v.view)}</p>${v.note?`<p>${esc(v.note)}</p>`:""}<div class="row2"><button class="mini" data-open="${v.id}">Open</button><button class="mini" data-del="${v.id}">Delete</button></div></div>`).join(""):"<p>No saved views yet. Load a target in Explore and press Save view.</p>"}
+ catch(e){box.innerHTML="<p>Could not load saved views.</p>"}}
+$("savedlist").onclick=async e=>{const o=e.target.dataset.open,d=e.target.dataset.del;
+ if(o)openView(savedRows.find(v=>v.id==o));
+ if(d){await fetch("/api/saved/"+d,{method:"DELETE",headers:H});loadSaved()}};
+$("sbtn").onclick=async()=>{if(!last)return;const chip=$("chips").querySelector("[aria-pressed=true]");
+ const body={name:$("sname").value.trim()||(chip&&chip.textContent)||`${last.ra.toFixed(3)}, ${last.dec.toFixed(3)}`,ra:last.ra,dec:last.dec,fov:+$("fov").value,det:+$("det").value,view:$("view").value,bin:+$("bin").value,note:$("snote").value};
+ try{const r=await fetch("/api/saved",{method:"POST",headers:H,body:JSON.stringify(body)});$("smsg").textContent=r.ok?"Saved. See the Saved page.":"Could not save."}catch(e){$("smsg").textContent="Could not save."}};
+function route(){let pg=location.hash.replace(/^#\/?/,"").split("?")[0]||"home";if(!PAGES.includes(pg))pg="home";if(P.get("embed"))pg="explore";
+ PAGES.forEach(p=>$(p).hidden=p!==pg);document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.p===pg));
+ if(pg==="home"){loadHome();startSky()}else stopSky();if(pg==="saved"){loadSaved();loadWatches()}if(pg==="candidates")loadCand();if(pg==="reports"){rctx();loadReports(true)}scrollTo(0,0)}
+const vname=()=>{const c=$("chips").querySelector("[aria-pressed=true]");return $("sname").value.trim()||(c&&c.textContent)||`${last.ra.toFixed(3)}, ${last.dec.toFixed(3)}`};
+const _fps=$("fps").onchange;$("fps").onchange=()=>{_fps();if(last)$("gif").href="/api/export?"+lastQ+"&fps="+$("fps").value};
+document.querySelector(".stage").onclick=async e=>{if(!last||$("frame").hidden)return;const b=e.currentTarget.getBoundingClientRect(),fx=(e.clientX-b.left)/b.width,fy=(e.clientY-b.top)/b.height;
+ $("pk").style.left=fx*100+"%";$("pk").style.top=fy*100+"%";$("pk").hidden=false;$("spt").textContent="Spectrum at the clicked pixel…";
+ try{const r=await fetch("/api/spectrum?"+lastQ+`&fx=${fx}&fy=${fy}`),j=await r.json();if(!r.ok)throw new Error(j.detail);
+  $("spt").textContent=`Spectrum at ${j.east}″ E, ${j.north}″ N of the ring · MJy/sr`;spectrum(j)}catch(err){$("spt").textContent="Could not read that pixel: "+err.message}};
+$("mvb").onclick=async()=>{if(!last)return;$("mvb").disabled=true;$("mvs").textContent="Searching for movers… this can take a minute.";$("mvl").innerHTML="";
+ try{const r=await fetch("/api/movers?"+lastQ),j=await r.json();if(!r.ok)throw new Error(j.detail);mvTracks=j.tracks;
+  $("mvs").textContent=`${j.tracks.length} candidate track(s) in ${j.n_frames} frames`;
+  $("mvl").innerHTML=j.tracks.length?j.tracks.map((t,k)=>`<div class="card" style="margin-top:10px"><h3>Track ${k+1} · D${t.det} · ${t.n} detections</h3><p class="t">Motion ${t.pm_east.toFixed(1)}″/yr east, ${t.pm_north.toFixed(1)}″/yr north · RA ${t.ra.toFixed(4)}°, Dec ${t.dec.toFixed(4)}°</p><p><b>${esc(t.verdict_text)}</b></p><button class="mini" data-rep="${k}">Report as candidate</button></div>`).join(""):"<p>No drifting sources found at this sensitivity.</p>"}
+ catch(e){$("mvs").textContent=e.message}$("mvb").disabled=false};
+$("mvl").onclick=async e=>{const k=e.target.dataset.rep;if(k==null)return;const t=mvTracks[k];e.target.disabled=true;
+ try{const r=await fetch("/api/candidates",{method:"POST",headers:H,body:JSON.stringify({label:`${vname()} · track ${+k+1}`,ra:t.ra,dec:t.dec,pm_ra:t.pm_east,pm_dec:t.pm_north,n_det:t.n,verdict:t.verdict_text})});e.target.textContent=r.ok?"Reported ✓":"Could not report"}catch(err){e.target.textContent="Could not report"}};
+async function loadCand(){const box=$("candlist");box.innerHTML="<p>Loading…</p>";
+ try{const rows=await (await fetch("/api/candidates",{headers:H})).json();
+  box.innerHTML=rows.length?rows.map(c=>`<div class="card"><h3>${esc(c.label)}</h3><p class="t">RA ${c.ra.toFixed(4)}°, Dec ${c.dec.toFixed(4)}° · ${c.n_det} detections · ${c.pm_ra.toFixed(1)}″/yr E, ${c.pm_dec.toFixed(1)}″/yr N</p><p>${esc(c.verdict)}</p><div class="row2"><button class="mini ${c.mine===1?"on":""}" data-v="${c.id}:1" aria-label="Upvote">▲</button><b class="score">${c.score}</b><button class="mini ${c.mine===-1?"on":""}" data-v="${c.id}:-1" aria-label="Downvote">▼</button><small>${c.votes} vote(s)</small></div></div>`).join(""):"<p>No candidates yet. Run Find movers in Explore and report one.</p>"}
+ catch(e){box.innerHTML="<p>Could not load candidates.</p>"}}
+$("candlist").onclick=async e=>{const v=e.target.dataset.v;if(!v)return;const [id,val]=v.split(":");
+ await fetch(`/api/candidates/${id}/vote`,{method:"POST",headers:H,body:JSON.stringify({value:e.target.classList.contains("on")?0:+val})});loadCand()};
+$("wbtn").onclick=async()=>{if(!last)return;$("smsg").textContent="Counting visits…";
+ try{const r=await fetch("/api/watches",{method:"POST",headers:H,body:JSON.stringify({label:vname(),ra:last.ra,dec:last.dec})}),j=await r.json();
+  $("smsg").textContent=r.ok?`Watching (${j.visits} visits so far). See Saved.`:(j.detail||"Could not watch.")}catch(e){$("smsg").textContent="Could not watch."}};
+async function loadWatches(){try{const w=await (await fetch("/api/watches",{headers:H})).json();
+ $("wlist").innerHTML=w.length?w.map(x=>`<div class="card"><h3>${esc(x.label)}</h3><p class="t">RA ${x.ra.toFixed(4)}°, Dec ${x.dec.toFixed(4)}° · ${x.visits??"?"} visits when last checked</p></div>`).join(""):"<p>Not watching anything yet. Use Watch position in Explore.</p>"}catch(e){}}
+$("wchk").onclick=async()=>{$("wmsg").textContent="Checking IRSA…";
+ try{const r=await fetch("/api/watches/check",{method:"POST",headers:H}),j=await r.json();if(!r.ok)throw new Error(j.detail);
+  $("wmsg").textContent=j.map(x=>x.error?`${x.label}: ${x.error}`:`${x.label}: ${x.new>0?x.new+" new visit(s)":"no new visits"} (${x.visits} total)`).join(" · ")||"Nothing to check.";loadWatches()}catch(e){$("wmsg").textContent=e.message}};
+
+/* ---- 3D home: scroll-driven fly-in; hoverable probes; clickable targets (all facts from NASA, ESA, CSA and catalogues) ---- */
+const TG=[
+ {id:"barnard",name:"Barnard's Star",sub:"Nearest star in the northern sky",ra:269.45208,dec:4.69336,ly:5.96,col:"#ff9d7a",pm:[-0.80,10.36],
+  rows:[["Constellation","Ophiuchus"],["RA / Dec (J2000)","17h 57m 48.5s / +04° 41′ 36″"],["Distance","5.96 light-years (1.83 pc)"],["Proper motion","10.39″ per year (−801.6, +10 362.4 mas/yr)"],["Type","M4 V red dwarf, V = 9.5"],["Radial velocity","−110 km/s (approaching)"],["Discovered","E. E. Barnard, 1916"]],
+  tool:"It moves about 4.5′ in 26 years, so the tool shifts its J2000 position to 2026. Preset: band D2, 6′ field."},
+ {id:"epsindib",name:"ε Indi B",sub:"Brown-dwarf pair around a nearby star",ra:330.84022,dec:-56.78598,ly:11.87,col:"#ffc27a",pm:[3.97,-2.54],
+  rows:[["Constellation","Indus"],["RA / Dec of ε Indi A","22h 03m 21.65s / −56° 47′ 09.5″"],["Distance","11.87 light-years (3.64 pc)"],["Proper motion","4.71″ per year (+3966.7, −2536.2 mas/yr)"],["Type","K5 V star + brown dwarfs Ba (T1) and Bb (T6)"],["The pair","0.6″ apart, discovered 2003, about 402″ (6.7′) from the star"]],
+  tool:"Centred on ε Indi B with the system's motion applied. SPHEREx pixels are 6.15″, so Ba and Bb blur into one. Preset: band D5, 12′ field."},
+ {id:"wise0855",name:"WISE 0855−0714",sub:"Coldest known brown dwarf",ra:133.79514,dec:-7.24515,ly:7.43,col:"#c9a0ff",pm:[-8.12,0.67],
+  rows:[["Constellation","Hydra"],["RA / Dec (J2000)","08h 55m 10.83s / −07° 14′ 42.5″"],["Distance","7.43 light-years (2.28 pc), 4th-closest system to the Sun"],["Proper motion","8.15″ per year (−8123.7, +673.2 mas/yr)"],["Type","Y4 brown dwarf, about 225–285 K (estimates vary)"],["Mass","About 3–10 Jupiter masses"],["Discovered","Kevin Luhman, announced 2014, from WISE data"]],
+  tool:"Uses the challenge's coordinates as given, with no motion correction. Preset: band D6 (4.4–5 µm), 6′ field."},
+ {id:"rwaur",name:"RW Aurigae",sub:"Young star with irregular dimming",ra:76.95608,dec:30.40133,ly:560,col:"#ffe27a",
+  rows:[["Constellation","Auriga"],["RA / Dec (J2000)","05h 07m 49.5s / +30° 24′ 05″"],["Distance","About 530–600 light-years (165–185 pc; estimates vary)"],["Type","T Tauri star in a multiple system, V ≈ 9.6"],["Variability","Deep dimming in 2010–2011 and 2014–2016"],["Proper motion","Tiny, about 0.03″ per year"]],
+  tool:"A steady position, so it shows up as a brightness change (see the light curve). Preset: band D2, 6′ field."},
+ {id:"rdra",name:"R Draconis",sub:"Pulsating red giant (Mira variable)",ra:248.1679,dec:66.755,ly:2160,col:"#ff7a7a",
+  rows:[["Constellation","Draco"],["RA / Dec (J2000)","16h 32m 40.3s / +66° 45′ 18″"],["Distance","About 2,160 light-years (662 pc, Gaia-based estimate)"],["Type","Mira variable, red giant"],["Period","245.5 days"],["Brightness","V = 6.7 to 13.2"],["Known variable since","1876 (Hans Geelmuyden)"]],
+  tool:"Stationary, so it appears as a brightness change in the light curve. Preset: band D2, 6′ field."}];
+const PR=[
+ {id:"spherex",name:"SPHEREx",sub:"NASA infrared sky mapper",
+  rows:[["Launched","11 March 2025, SpaceX Falcon 9 from Vandenberg (shared with NASA's PUNCH)"],["Run by","NASA, managed by JPL; PI Jamie Bock (Caltech)"],["Orbit","Sun-synchronous low Earth orbit"],["Purpose","Maps the whole sky in 102 infrared colours (0.75–5 µm); four all-sky maps in a two-year prime mission"],["Science","Cosmic inflation, how galaxies formed, and the ices where planets form"]],
+  role:"Every image you see in this tool comes from SPHEREx."},
+ {id:"wise",name:"WISE / NEOWISE",sub:"NASA infrared survey telescope (retired)",
+  rows:[["Launched","14 December 2009, Delta II from Vandenberg"],["Run by","NASA / JPL"],["Telescope","40 cm, at 3.4, 4.6, 12 and 22 µm"],["Purpose","Mapped the whole sky in infrared (2010); reactivated in Dec 2013 as NEOWISE to hunt asteroids and comets"],["Status","Survey ended 31 July 2024; switched off 8 Aug 2024; re-entered the atmosphere in Nov 2024"]],
+  role:"Supplies the AllWISE catalogue overlay. Its data revealed WISE 0855."},
+ {id:"gaia",name:"Gaia",sub:"ESA star-mapping observatory (retired)",
+  rows:[["Launched","19 December 2013, Soyuz ST-B/Fregat-MT from Kourou"],["Run by","ESA"],["Orbit","Sun–Earth L2, 1.5 million km beyond Earth"],["Purpose","A 3D map of nearly 2 billion stars: positions, distances and motions"],["Observed","27 July 2014 to 15 January 2025; retired 27 March 2025"],["Data","Data Release 3 on 13 June 2022 (positions at epoch 2016.0)"]],
+  role:"Supplies the Gaia DR3 overlay and the proper-motion check in the mover search."},
+ {id:"neossat",name:"NEOSSat",sub:"Canada's asteroid and satellite watcher",
+  rows:[["Launched","25 February 2013, ISRO PSLV-C20 from Sriharikota"],["Run by","Canadian Space Agency and Defence Research and Development Canada"],["Telescope","15 cm"],["Orbit","About 800 km above Earth"],["Purpose","The first space telescope dedicated to detecting and tracking asteroids and satellites"]],
+  role:"A reference for space-based moving-object surveys (supplementary resource)."}];
+const PRM=Object.fromEntries(PR.map(p=>[p.id,p]));
+const ORB=[{id:"spherex",R:2.3,inc:1.71,om:.2,w:.9,ph:0},{id:"wise",R:2.95,inc:1.70,om:1.1,w:.7,ph:2},{id:"neossat",R:3.6,inc:1.72,om:2.0,w:.55,ph:4}];
+const sk={cv:$("sky"),w:1,h:1,dpr:1,focal:800,yaw:.7,pitch:.3,zoom:1,t:0,raf:0,hover:null,hits:[],drag:null,tapped:null,idle:0,stars:[],icons:{},ptrs:new Map(),pinch:0};
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)},bump=(p,a,b,c,d)=>sm((p-a)/(b-a))*(1-sm((p-c)/(d-c)));
+const lr=ly=>10+10*Math.log10(ly);                     /* radius on a log distance scale */
+const sph=(ra,dec,r)=>{const a=ra*Math.PI/180,d=dec*Math.PI/180;return[r*Math.cos(d)*Math.cos(a),r*Math.sin(d),r*Math.cos(d)*Math.sin(a)]};
+TG.forEach(t=>{t.p=sph(t.ra,t.dec,lr(t.ly));if(t.pm){const a=t.ra*Math.PI/180,d=t.dec*Math.PI/180,e=[-Math.sin(a),0,Math.cos(a)],n=[-Math.sin(d)*Math.cos(a),Math.cos(d),-Math.sin(d)*Math.sin(a)],
+  v=[0,1,2].map(i=>e[i]*t.pm[0]+n[i]*t.pm[1]),L=Math.hypot(...v),len=.9+.18*L;t.v=v.map(x=>x/L*len)}});
+(function(){let s=12345;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ for(let i=0;i<1700;i++){const u=rnd()*2-1,a=rnd()*6.2832,r=Math.sqrt(1-u*u);sk.stars.push([400*r*Math.cos(a),400*u,400*r*Math.sin(a),.25+rnd()*.75,rnd()<.08?2:1])}})();
+function mkIcon(kind){const c=document.createElement("canvas");c.width=c.height=96;const g=c.getContext("2d");g.translate(48,48);
+ const bx=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+ if(kind==="spherex"){bx(-14,14,28,16,"#8f98bd");bx(16,18,26,8,"#2f5fb3");bx(-42,18,26,8,"#2f5fb3");
+  [["#e6eaf8",30],["#c9d0e8",24],["#aeb7d8",18]].forEach(([f,w],i)=>{g.fillStyle=f;g.beginPath();g.moveTo(-w/2,14-i*10);g.lineTo(w/2,14-i*10);g.lineTo(w/2+6,4-i*10);g.lineTo(-w/2-6,4-i*10);g.closePath();g.fill()})}
+ else if(kind==="wise"){bx(-12,2,24,26,"#9aa3c6");bx(-8,-26,16,28,"#d6dbef");bx(-6,-26,12,5,"#1b2447");bx(14,8,28,10,"#2f5fb3");bx(-42,8,28,10,"#2f5fb3")}
+ else if(kind==="gaia"){g.fillStyle="#cfd5ea";g.beginPath();g.ellipse(0,18,40,9,0,0,6.283);g.fill();bx(-10,-16,20,32,"#9aa3c6");bx(-6,-26,12,12,"#e6eaf8");bx(-4,-20,8,4,"#2f5fb3")}
+ else{bx(-14,-8,28,22,"#9aa3c6");bx(-5,-22,10,16,"#e6eaf8");bx(14,-2,26,8,"#2f5fb3");bx(-40,-2,26,8,"#2f5fb3")}
+ return c}
+["spherex","wise","gaia","neossat"].forEach(k=>sk.icons[k]=mkIcon(k));
+function skCam(D){const cy=Math.cos(sk.pitch),C=[D*Math.sin(sk.yaw)*cy,D*Math.sin(sk.pitch),D*Math.cos(sk.yaw)*cy],f=C.map(x=>-x/D);
+ let r=[-f[2],0,f[0]];const rl=Math.hypot(r[0],r[2])||1;r=[r[0]/rl,0,r[2]/rl];
+ return{C,f,r,u:[-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]]}}
+function skProj(c,x,y,z){const dx=x-c.C[0],dy=y-c.C[1],dz=z-c.C[2],d=dx*c.f[0]+dy*c.f[1]+dz*c.f[2];if(d<.5)return null;
+ const k=sk.focal/d;return[sk.w/2+(dx*c.r[0]+dy*c.r[1]+dz*c.r[2])*k,sk.h/2-(dx*c.u[0]+dy*c.u[1]+dz*c.u[2])*k,d,k]}
+function skDist(p){const K=[[0,120],[.16,112],[.40,15],[.66,13],[1,120]];for(let i=1;i<K.length;i++)if(p<=K[i][0]){const a=K[i-1],b=K[i],s=sm((p-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*s}return 120}
+function orbPos(o,t){const a=o.ph+o.w*t,x=o.R*Math.cos(a),y=-o.R*Math.sin(a)*Math.sin(o.inc),z=o.R*Math.sin(a)*Math.cos(o.inc);return[x*Math.cos(o.om)+z*Math.sin(o.om),y,-x*Math.sin(o.om)+z*Math.cos(o.om)]}
+function lab(g,s,x,y,col,sz,al,bold){g.font=(bold?"600 ":"")+sz+"px Inter,sans-serif";g.textAlign=al||"center";g.lineWidth=3;g.strokeStyle="rgba(3,6,16,.85)";g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
+function skSize(){const b=sk.cv.getBoundingClientRect();sk.w=b.width||1;sk.h=b.height||1;sk.dpr=Math.min(2,window.devicePixelRatio||1);sk.cv.width=sk.w*sk.dpr;sk.cv.height=sk.h*sk.dpr;sk.focal=Math.max(sk.w,sk.h)*.62;sk.g=sk.cv.getContext("2d")}
+function skFrame(ts){sk.raf=requestAnimationFrame(skFrame);if(document.hidden||$("home").hidden)return;
+ const r=$("scrolly").getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/Math.max(1,r.height-innerHeight)));
+ sk.t=RM?0:ts/1000;if(!RM){sk.idle++;if(!sk.drag&&sk.idle>90)sk.yaw+=.0007}
+ const ia=1-sm((p-.07)/.13),it=$("intro");it.style.opacity=ia;it.style.transform=`translateY(${-30*(1-ia)}px)`;it.style.visibility=ia<.02?"hidden":"visible";
+ $("cap1").style.opacity=bump(p,.28,.40,.58,.68);$("cap2").style.opacity=bump(p,.80,.90,1.1,1.2);
+ const c=skCam(skDist(p)*sk.zoom),g=sk.g;g.setTransform(sk.dpr,0,0,sk.dpr,0,0);g.clearRect(0,0,sk.w,sk.h);
+ g.fillStyle="rgba(4,8,20,.52)";g.fillRect(0,0,sk.w,sk.h);
+ g.fillStyle="#fff";for(const s of sk.stars){const q=skProj(c,s[0],s[1],s[2]);if(q){g.globalAlpha=s[3]*.9;g.fillRect(q[0],q[1],s[4],s[4])}}g.globalAlpha=1;
+ [10,100,1000].forEach(ly=>{const R=lr(ly);g.strokeStyle="rgba(127,216,255,.16)";g.lineWidth=1;g.setLineDash([3,6]);g.beginPath();let on=false;
+  for(let k=0;k<=96;k++){const a=k/96*6.2832,q=skProj(c,R*Math.cos(a),0,R*Math.sin(a));if(q){on?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);on=true}else on=false}g.stroke();g.setLineDash([]);
+  const q=skProj(c,R*Math.cos(2.2),0,R*Math.sin(2.2));if(q)lab(g,ly>=1000?"1,000 ly":ly+" ly",q[0],q[1],"rgba(127,216,255,.6)",11)});
+ const items=[];sk.hits=[];
+ const sun=skProj(c,-90,0,0);if(sun)items.push([sun[2],()=>{const s=Math.max(6,sun[3]*4),gr=g.createRadialGradient(sun[0],sun[1],0,sun[0],sun[1],s*2.4);gr.addColorStop(0,"#fff6c8");gr.addColorStop(.3,"#ffd36b");gr.addColorStop(1,"rgba(255,170,60,0)");g.fillStyle=gr;g.beginPath();g.arc(sun[0],sun[1],s*2.4,0,6.2832);g.fill();lab(g,"Sun",sun[0],sun[1]+s*2.4+12,"#ffe9a8",12)}]);
+ const E=skProj(c,0,0,0);if(E)items.push([E[2],()=>{const s=Math.max(3,E[3]*1.1),gr=g.createRadialGradient(E[0]-s*.35,E[1]-s*.35,s*.1,E[0],E[1],s);gr.addColorStop(0,"#7cc4ff");gr.addColorStop(.6,"#2260b8");gr.addColorStop(1,"#08224f");
+  g.fillStyle=gr;g.beginPath();g.arc(E[0],E[1],s,0,6.2832);g.fill();g.strokeStyle="rgba(140,200,255,.5)";g.lineWidth=1.5;g.stroke();lab(g,"Earth",E[0],E[1]+s+13,"#bfe0ff",12)}]);
+ const probe=(id,q)=>items.push([q[2],()=>{const s=Math.max(16,Math.min(96,q[3]*1.7)),o=PRM[id];g.drawImage(sk.icons[id],q[0]-s/2,q[1]-s/2,s,s);
+  lab(g,o.name,q[0],q[1]+s/2+13,"#bfe6ff",12,"center",true);sk.hits.push({o,type:"probe",x:q[0],y:q[1],r:Math.max(16,s/2)});
+  if(sk.hover===o){g.strokeStyle="#ffb067";g.lineWidth=1.5;g.beginPath();g.arc(q[0],q[1],s*.62,0,6.2832);g.stroke()}}]);
+ ORB.forEach(o=>{g.strokeStyle="rgba(191,230,255,.2)";g.lineWidth=1;g.beginPath();let on=false;
+  for(let k=0;k<=80;k++){const P=orbPos({...o,ph:0,w:0},0),a=k/80*6.2832,pp=orbPos({...o,ph:a,w:0},0),q=skProj(c,pp[0],pp[1],pp[2]);if(q){on?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);on=true}else on=false}g.stroke();
+  const P=orbPos(o,sk.t),q=skProj(c,P[0],P[1],P[2]);if(q)probe(o.id,q)});
+ const gq=skProj(c,9.5,.8*Math.sin(.4*sk.t),1.1*Math.cos(.4*sk.t));if(gq)probe("gaia",gq);
+ TG.forEach(t=>{const q=skProj(c,t.p[0],t.p[1],t.p[2]);if(!q)return;items.push([q[2],()=>{
+  const pulse=t.id==="rdra"?1+.35*Math.sin(sk.t*1.6):t.id==="rwaur"?1+.15*Math.sin(sk.t*2.3):1,s=Math.max(5,Math.min(18,q[3]*.35+3))*pulse;
+  const gr=g.createRadialGradient(q[0],q[1],0,q[0],q[1],s*3);gr.addColorStop(0,t.col);gr.addColorStop(.25,t.col+"aa");gr.addColorStop(1,t.col+"00");g.fillStyle=gr;g.beginPath();g.arc(q[0],q[1],s*3,0,6.2832);g.fill();
+  g.fillStyle="#fff";g.beginPath();g.arc(q[0],q[1],s*.45,0,6.2832);g.fill();
+  if(t.v){const q2=skProj(c,t.p[0]+t.v[0],t.p[1]+t.v[1],t.p[2]+t.v[2]);if(q2){g.strokeStyle="#ffb067";g.lineWidth=1.5;g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q2[0],q2[1]);
+   const a=Math.atan2(q2[1]-q[1],q2[0]-q[0]);g.moveTo(q2[0],q2[1]);g.lineTo(q2[0]-7*Math.cos(a-.5),q2[1]-7*Math.sin(a-.5));g.moveTo(q2[0],q2[1]);g.lineTo(q2[0]-7*Math.cos(a+.5),q2[1]-7*Math.sin(a+.5));g.stroke()}}
+  lab(g,t.name,q[0]+s*1.8,q[1]-1,"#fff",13,"left",true);lab(g,t.ly>=100?"≈ "+t.ly.toLocaleString()+" ly":t.ly+" ly",q[0]+s*1.8,q[1]+13,"#c5cde6",11,"left");
+  sk.hits.push({o:t,type:"target",x:q[0],y:q[1],r:Math.max(16,s*2)});
+  if(sk.hover===t){g.strokeStyle="#ffb067";g.lineWidth=1.5;g.beginPath();g.arc(q[0],q[1],s*3.2,0,6.2832);g.stroke()}}])});
+ items.sort((a,b)=>b[0]-a[0]).forEach(i=>i[1]())}
+function skTip(h,x,y){const tp=$("tip");if(!h){tp.hidden=true;return}const o=h.o;
+ tp.innerHTML=`<h3>${o.name}</h3><div class="sub">${o.sub}</div><dl>${o.rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`+
+  (o.role?`<p class="tool"><b>In this project:</b> ${o.role}</p>`:`<p class="tool"><b>In this tool:</b> ${o.tool}</p><p class="go">Click to search SPHEREx images ↗</p>`);
+ tp.hidden=false;const w=tp.offsetWidth,hh=tp.offsetHeight;tp.style.left=Math.max(8,Math.min(sk.w-w-8,x+18))+"px";tp.style.top=Math.max(62,Math.min(sk.h-hh-8,y+14))+"px"}
+function openTarget(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;pick(p);location.hash="#/explore";$("form").requestSubmit()}
+const skPick=(x,y)=>{let best=null,bd=1e9;for(const h of sk.hits){const d=Math.hypot(x-h.x,y-h.y);if(d<=h.r+6&&d<bd){best=h;bd=d}}return best};
+const skXY=e=>{const b=sk.cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+const skZoom=f=>{sk.zoom=Math.min(2.2,Math.max(.35,sk.zoom*f))};
+sk.cv.addEventListener("pointerdown",e=>{sk.idle=0;sk.ptrs.set(e.pointerId,[e.clientX,e.clientY]);sk.cv.setPointerCapture(e.pointerId);if(sk.ptrs.size===1){sk.drag={x:e.clientX,y:e.clientY,moved:0};sk.cv.style.cursor="grabbing"}else sk.drag=null});
+sk.cv.addEventListener("pointermove",e=>{sk.idle=0;const[x,y]=skXY(e);
+ if(sk.ptrs.has(e.pointerId))sk.ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(sk.ptrs.size===2){const[a,b]=[...sk.ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(sk.pinch)skZoom(sk.pinch/d);sk.pinch=d;return}
+ if(sk.drag){sk.yaw-=(e.clientX-sk.drag.x)*.005;sk.pitch=Math.max(-1.2,Math.min(1.2,sk.pitch+(e.clientY-sk.drag.y)*.005));sk.drag.moved+=Math.abs(e.clientX-sk.drag.x)+Math.abs(e.clientY-sk.drag.y);sk.drag.x=e.clientX;sk.drag.y=e.clientY;return}
+ const h=skPick(x,y);sk.hover=h&&h.o;sk.cv.style.cursor=h?(h.type==="target"?"pointer":"help"):"grab";skTip(h,x,y)});
+sk.cv.addEventListener("pointerup",e=>{const d=sk.drag;sk.drag=null;sk.ptrs.delete(e.pointerId);sk.pinch=0;sk.cv.style.cursor="grab";if(!d||d.moved>6)return;
+ const[x,y]=skXY(e),h=skPick(x,y);if(!h){skTip(null);sk.tapped=null;return}
+ if(h.type==="target"&&(e.pointerType==="mouse"||sk.tapped===h.o))openTarget(h.o.id);else{sk.tapped=h.o;sk.hover=h.o;skTip(h,x,y)}});
+sk.cv.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){sk.hover=null;skTip(null)}});
+sk.cv.addEventListener("pointercancel",e=>{sk.ptrs.delete(e.pointerId);sk.drag=null;sk.pinch=0});
+sk.cv.addEventListener("wheel",e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();skZoom(1+e.deltaY*.0015)}},{passive:false});
+$("zin").onclick=()=>skZoom(.8);$("zout").onclick=()=>skZoom(1.25);$("zreset").onclick=()=>{sk.zoom=1;sk.yaw=.7;sk.pitch=.3};
+addEventListener("resize",()=>{if(sk.raf)skSize()});
+function startSky(){skSize();if(!sk.raf)sk.raf=requestAnimationFrame(skFrame)}
+function stopSky(){if(sk.raf){cancelAnimationFrame(sk.raf);sk.raf=0}}
+$("textmap").innerHTML=PR.map(o=>`<h3>${o.name} <small>· ${o.sub}</small></h3>`+o.rows.map(r=>`<p><b>${r[0]}:</b> ${r[1]}</p>`).join("")+`<p><b>In this project:</b> ${o.role}</p>`).join("")
+ +"<h3>Targets</h3>"+TG.map(t=>`<h3>${t.name} <small>· ${t.sub}</small></h3>`+t.rows.map(r=>`<p><b>${r[0]}:</b> ${r[1]}</p>`).join("")+`<p>${t.tool}</p><button class="mini" data-t="${t.id}" type="button">Search ${t.name}</button>`).join("");
+$("textmap").onclick=e=>{if(e.target.dataset.t)openTarget(e.target.dataset.t)};
+/* ---- reports: submit findings with proof images, browse everyone's reports ---- */
+const catName={moving:"Moving object",variable:"Variable star",spectrum:"Spectrum",data:"Data problem",other:"Other"},repMap={};
+let rfiles=[],rpage=0;
+try{$("rauthor").value=localStorage.getItem("skname")||""}catch(_){}
+const rthumbs=()=>{$("rthumbs").innerHTML=rfiles.map((s,k)=>`<div><img src="${s}" alt="Proof ${k+1}"><button type="button" data-x="${k}" aria-label="Remove proof ${k+1}">×</button></div>`).join("")};
+const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+const addProof=s=>{if(rfiles.length>=3){$("rmsg").textContent="Up to 3 proofs per report.";return}rfiles.push(s);rthumbs();$("rmsg").textContent=""};
+const svgPng=id=>new Promise((ok,no)=>{const x=new XMLSerializer().serializeToString($(id)).replace("<svg",'<svg width="960" height="390"'),im=new Image();
+ im.onload=()=>{const c=document.createElement("canvas");c.width=960;c.height=390;const g=c.getContext("2d");g.fillStyle="#0b1226";g.fillRect(0,0,960,390);g.drawImage(im,0,0,960,390);ok(c.toDataURL("image/png"))};
+ im.onerror=no;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(x)});
+$("rfiles").onchange=async e=>{for(const f of e.target.files){if(f.size>2.5e6){$("rmsg").textContent=f.name+" is over 2.5 MB.";continue}addProof(await readFile(f))}e.target.value=""};
+$("rthumbs").onclick=e=>{const k=e.target.dataset.x;if(k!=null){rfiles.splice(+k,1);rthumbs()}};
+$("rframe").onclick=async()=>{if(!frames.length){$("rmsg").textContent="Load a target in Explore first.";return}
+ try{addProof(await readFile(await (await fetch(frames[i].img)).blob()))}catch(e){$("rmsg").textContent="Could not attach the frame."}};
+$("rspec").onclick=async()=>{if($("specp").hidden){$("rmsg").textContent="Load a target in Explore first.";return}try{addProof(await svgPng("spec"))}catch(e){$("rmsg").textContent="Could not attach the spectrum."}};
+$("rlc").onclick=async()=>{if($("lcp").hidden){$("rmsg").textContent="No light curve yet. Load a target in Explore first.";return}try{addProof(await svgPng("lc"))}catch(e){$("rmsg").textContent="Could not attach the light curve."}};
+$("rbtn").onclick=()=>{location.hash="#/reports"};
+function rctx(){const chip=$("chips").querySelector("[aria-pressed=true]");
+ if(chip&&!$("rtarget").value)$("rtarget").value=chip.textContent;
+ $("rview").innerHTML=last?`<label class="chkline"><input type="checkbox" id="rinc" checked>Include a link to the view I was looking at (RA ${last.ra.toFixed(4)}°, Dec ${last.dec.toFixed(4)}°, ${$("fov").value}′ field, ${+$("det").value?"band D"+$("det").value:"all bands"}, ${esc($("view").selectedOptions[0].text)})</label>`:"Tip: load a target in Explore first, then press Report a finding, to attach that exact view."}
+$("repform").onsubmit=async e=>{e.preventDefault();$("rsend").disabled=true;$("rmsg").textContent="Submitting…";
+ const inc=last&&$("rinc")&&$("rinc").checked,body={title:$("rtitle").value.trim(),category:$("rcat").value,target:$("rtarget").value.trim(),description:$("rdesc").value.trim(),link:$("rlink").value.trim(),author:$("rauthor").value.trim(),proofs:rfiles};
+ if(inc)Object.assign(body,{ra:last.ra,dec:last.dec,fov:+$("fov").value,det:+$("det").value,view:$("view").value,bin:+$("bin").value});
+ try{localStorage.setItem("skname",body.author)}catch(_){}
+ try{const r=await fetch("/api/reports",{method:"POST",headers:H,body:JSON.stringify(body)}),j=await r.json();
+  if(!r.ok)throw new Error(Array.isArray(j.detail)?"Please check the form: the title needs 3+ characters and the description 10+.":j.detail);
+  $("rmsg").textContent="Thank you! Your report is now public.";e.target.reset();rfiles=[];rthumbs();rctx();loadReports(true)}catch(err){$("rmsg").textContent=err.message}
+ $("rsend").disabled=false};
+const repCard=r=>{repMap[r.id]=r;return `<div class="card rep"><div><span class="tag">${esc(catName[r.category]||"Other")}</span>${r.target?`<span class="tag">${esc(r.target)}</span>`:""}</div>
+ <h3>${esc(r.title)}</h3><p class="meta">${esc(r.author||"Anonymous")} · ${esc(String(r.created).slice(0,10))}</p><p style="white-space:pre-wrap">${esc(r.description)}</p>
+ ${r.proofs.length?`<div class="proofs">${r.proofs.map(p=>`<a href="/api/proofs/${p}" target="_blank" rel="noopener"><img src="/api/proofs/${p}" alt="Proof image for ${esc(r.title)}" loading="lazy"></a>`).join("")}</div>`:""}
+ ${r.link?`<p><a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(r.link)}</a></p>`:""}
+ <div class="row2">${r.ra!=null?`<button class="mini" data-ropen="${r.id}">Open this view</button>`:""}<button class="mini ${r.mine_helpful?"on":""}" data-rhelp="${r.id}">▲ Helpful · ${r.helpful}</button><button class="mini" data-rflag="${r.id}">Flag</button>${r.mine?`<button class="mini" data-rdel="${r.id}">Delete</button>`:""}</div></div>`};
+async function loadReports(reset){if(reset)rpage=0;const box=$("replist");if(reset)box.innerHTML="<p>Loading…</p>";
+ try{const r=await fetch(`/api/reports?limit=10&offset=${rpage*10}&category=${$("rf_cat").value}&sort=${$("rf_sort").value}`,{headers:H}),rows=await r.json();if(!r.ok)throw new Error(rows.detail);
+  const html=rows.map(repCard).join("");if(reset)box.innerHTML=html||"<p>No reports yet. Be the first to report something.</p>";else box.insertAdjacentHTML("beforeend",html);$("rmore").hidden=rows.length<10}
+ catch(e){box.innerHTML="<p>Could not load reports.</p>"}}
+$("rmore").onclick=()=>{rpage++;loadReports(false)};$("rf_cat").onchange=$("rf_sort").onchange=()=>loadReports(true);
+$("replist").onclick=async e=>{const d=e.target.dataset,post=(u,b)=>fetch(u,{method:"POST",headers:H,body:b&&JSON.stringify(b)});
+ if(d.ropen){const r=repMap[d.ropen];openView({ra:r.ra,dec:r.dec,fov:r.fov,det:r.det,view:r.view,bin:r.bin})}
+ if(d.rhelp){await post(`/api/reports/${d.rhelp}/helpful`,{value:repMap[d.rhelp].mine_helpful?0:1});loadReports(true)}
+ if(d.rflag&&confirm("Flag this report as inappropriate or incorrect? Reports flagged by three people are hidden.")){await post(`/api/reports/${d.rflag}/flag`);e.target.textContent="Flagged"}
+ if(d.rdel&&confirm("Delete your report and its proofs?")){await fetch("/api/reports/"+d.rdel,{method:"DELETE",headers:H});loadReports(true)}};
+addEventListener("hashchange",route);
+if((P.get("target")||P.get("name")||P.get("ra"))&&!location.hash)location.hash="#/explore";
+route();
+</script>
+</body>
+</html>
